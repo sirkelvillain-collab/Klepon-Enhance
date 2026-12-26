@@ -139,7 +139,78 @@ app.post("/api/enhance", upload.single("video"), (req, res) => {
     }
   });
 });
+const photoStorage = multer.diskStorage({
+  destination: (_, __, cb) => cb(null, PHOTO_UPLOAD),
+  filename: (_, file, cb) => {
+    cb(null, `${Date.now()}-${Math.random().toString(36).slice(2)}.img`);
+  }
+});
 
+const photoUpload = multer({
+  storage: photoStorage,
+  limits: { fileSize: 20 * 1024 * 1024 },
+  fileFilter: (_, file, cb) => {
+    cb(null, ["image/jpeg", "image/png", "image/webp"].includes(file.mimetype));
+  }
+});
+
+app.post("/api/enhance-photo", photoUpload.single("photo"), async (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ error: "Pilih foto terlebih dahulu." });
+  }
+
+  try {
+    const scale = ["2", "4"].includes(req.body.scale)
+      ? Number(req.body.scale) : 2;
+
+    const sharpen = clamp(req.body.sharpen ?? 50, 0, 100);
+    const denoise = req.body.denoise === "true";
+
+    const metadata = await sharp(req.file.path).metadata();
+
+    if (!metadata.width || !metadata.height) {
+      throw new Error("Foto tidak valid.");
+    }
+
+    const outputName = `${Date.now()}-${Math.random()
+      .toString(36).slice(2, 8)}.webp`;
+
+    const outputPath = path.join(PHOTO_OUTPUT, outputName);
+
+    let image = sharp(req.file.path).rotate();
+
+    if (denoise) image = image.median(3);
+
+    image = image.resize({
+      width: metadata.width * scale,
+      height: metadata.height * scale,
+      fit: "fill",
+      kernel: "lanczos3"
+    });
+
+    if (sharpen > 0) {
+      image = image.sharpen(sharpen / 100 * 2);
+    }
+
+    await image
+      .webp({ quality: 95, effort: 6 })
+      .toFile(outputPath);
+
+    fs.unlink(req.file.path, () => {});
+    removeLater(outputPath);
+
+    res.json({
+      status: "done",
+      output: `/photo-outputs/${outputName}`
+    });
+
+  } catch (error) {
+    fs.unlink(req.file.path, () => {});
+    res.status(500).json({
+      error: error.message || "Gagal memproses foto."
+    });
+  }
+});
 app.get("/api/status/:id", (req, res) => {
   const job = jobs.get(req.params.id);
   if (!job) return res.status(404).json({ error:"Pekerjaan tidak ditemukan atau sudah kedaluwarsa." });
