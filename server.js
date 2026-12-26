@@ -4,7 +4,7 @@ const path = require("path");
 const fs = require("fs");
 const { spawn } = require("child_process");
 const ffmpeg = require("ffmpeg-static");
-
+const sharp = require("sharp");
 const app = express();
 const PORT = process.env.PORT || 3000;
 const DIR = __dirname;
