@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090911">
+<title>Klepon Enhance</title>
+<style>
+:root{color-scheme:dark;--bg:#090911;--panel:#151521;--line:#302b43;--violet:#a78bfa;--muted:#aaa4bd}
+*{box-sizing:border-box}body{margin:0 auto;padding:20px;max-width:760px;background:radial-gradient(ellipse at 85% -5%,#30204f 0,transparent 40%),var(--bg);color:#fff;font-family:Inter,system-ui,Arial,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;margin:6px 0 38px}.brand{font-weight:900;letter-spacing:.5px}.brand span{color:var(--violet)}.pill{font-size:10px;letter-spacing:1px;padding:8px 11px;border-radius:30px;background:#2b2044;color:#ddceff}
+h1{font-size:clamp(34px,8vw,50px);line-height:1.03;letter-spacing:-1.8px;margin:0 0 12px}h1 span{color:var(--violet)}.intro{font-size:14px;color:var(--muted);line-height:1.65;margin-bottom:26px}
+.card{background:rgba(21,21,33,.95);border:1px solid var(--line);border-radius:20px;padding:18px;margin:15px 0;box-shadow:0 14px 38px #0003}.card h2{font-size:15px;margin:0 0 16px}.drop{display:block;text-align:center;padding:26px 12px;border:1.5px dashed #7764a5;border-radius:15px;background:#1b1929;cursor:pointer}.drop b{display:block;margin:9px 0 5px}.muted,.hint{font-size:12px;color:var(--muted);line-height:1.55}
+video{display:block;width:100%;max-height:360px;background:#000;border-radius:12px;margin-top:14px}video[hidden]{display:none}
+select{width:100%;padding:14px;background:#242235;color:white;border:1px solid #48415e;border-radius:12px;font-size:14px}
+.setting{margin:17px 0 10px}.setting div{display:flex;justify-content:space-between;margin-bottom:9px}label{font-size:13px;color:#e1dced}output{font-size:12px;color:#cbbaff}input[type=range]{width:100%;accent-color:#a78bfa}
+.primary{width:100%;border:0;border-radius:14px;padding:16px;margin-top:10px;background:linear-gradient(100deg,#7650df,#b17cff);color:#fff;font-weight:850;font-size:14px}.primary:disabled{opacity:.5}
+.track{height:8px;background:#2b273b;border-radius:30px;overflow:hidden;margin:14px 0 10px}.bar{height:100%;width:0;background:linear-gradient(90deg,#8058e8,#d0b7ff);transition:width .25s}
+#status{font-size:13px;color:#d0c1ff;line-height:1.5;overflow-wrap:anywhere;min-height:20px}.download{display:none;text-align:center;text-decoration:none;background:#29213e;color:#eee5ff;padding:14px;border-radius:12px;font-weight:800;margin-top:12px}.warning{border-left:3px solid #8d70cf;padding-left:11px}
+footer{text-align:center;color:#777187;font-size:11px;padding:24px 0}
+</style></head>
+<body>
+<header><div class="brand">KLEPON <span>ENHANCE</span></div><div class="pill">VIDEO STUDIO</div></header>
+<h1>Bring your videos<br><span>back to life.</span></h1>
+<p class="intro">Perjelas video, kurangi noise, dan tingkatkan resolusi dengan pemrosesan video di server.</p>
+<section class="card">
+<h2>01 / Pilih video</h2>
+<label class="drop" for="video"><div style="font-size:30px">⇧</div><b>Upload video dari perangkat</b><span class="muted">MP4 · MOV · WEBM · Maks. 200 MB</span></label>
+<input id="video" type="file" accept="video/*" hidden>
+<video id="preview" controls playsinline hidden></video><div id="fileInfo" class="muted" style="margin-top:10px">Belum ada video dipilih.</div>
+</section>
+<section class="card">
+<h2>02 / Resolusi output</h2>
+<select id="resolution"><option value="720">720p HD</option><option value="1080" selected>1080p Full HD</option><option value="1440">2K QHD</option><option value="2160">4K UHD</option></select>
+<p class="hint">Resolusi lebih tinggi memperbesar ukuran output, tetapi tidak otomatis menciptakan detail asli yang tidak ada pada video sumber.</p>
+</section>
+<section class="card">
+<h2>03 / Atur kualitas</h2>
+<div class="setting"><div><label for="sharpen">Ketajaman</label><output id="sharpenOut">55%</output></div><input id="sharpen" type="range" min="0" max="100" value="55"></div>
+<div class="setting"><div><label for="denoise">Pengurangan noise</label><output id="denoiseOut">35%</output></div><input id="denoise" type="range" min="0" max="100" value="35"></div>
+<div class="setting"><div><label for="brightness">Kecerahan</label><output id="brightnessOut">0</output></div><input id="brightness" type="range" min="-30" max="30" value="0"></div>
+</section>
+<section class="card">
+<h2>04 / Hasil enhancement</h2>
+<p class="hint warning">Biarkan halaman tetap terbuka selama proses berjalan. Hasil tersedia untuk diunduh setelah server selesai memproses video.</p>
+<button class="primary" id="run">✦ PROSES VIDEO</button>
+<div class="track"><div class="bar" id="bar"></div></div><div id="status" role="status">Menunggu video.</div>
+<a id="download" class="download" download="klepon-enhanced.mp4">↓ DOWNLOAD VIDEO</a>
+</section>
+<footer>KLEPON ENHANCE · VERSION 1.0</footer>
+<script>
+const el=id=>document.getElementById(id);let previewUrl=null;
+el("video").addEventListener("change",()=>{
+ const f=el("video").files[0];el("download").style.display="none";el("bar").style.width="0%";
+ if(!f)return;if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=URL.createObjectURL(f);
+ el("preview").src=previewUrl;el("preview").hidden=false;el("fileInfo").textContent=`${f.name} · ${(f.size/1048576).toFixed(1)} MB`;
+ el("status").textContent="Video siap diproses.";
+});
+["sharpen","denoise","brightness"].forEach(id=>el(id).addEventListener("input",()=>{
+ el(id+"Out").textContent=el(id).value+(id==="brightness"?"":"%");
+}));
+el("run").addEventListener("click",async()=>{
+ const f=el("video").files[0];if(!f){el("status").textContent="Pilih video terlebih dahulu.";return;}
+ if(f.size>200*1024*1024){el("status").textContent="Ukuran video melebihi 200 MB.";return;}
+ el("run").disabled=true;el("download").style.display="none";el("bar").style.width="3%";el("status").textContent="Mengunggah video...";
+ try{
+  const form=new FormData();form.append("video",f);form.append("resolution",el("resolution").value);
+  ["sharpen","denoise","brightness"].forEach(k=>form.append(k,el(k).value));
+  const response=await fetch("/api/enhance",{method:"POST",body:form});const data=await response.json();
+  if(!response.ok)throw Error(data.error||"Upload gagal.");
+  el("status").textContent="Video diterima. Memulai pemrosesan...";
+  while(true){
+   await new Promise(r=>setTimeout(r,1800));
+   const sr=await fetch("/api/status/"+encodeURIComponent(data.id));const job=await sr.json();
+   if(!sr.ok)throw Error(job.error||"Status tidak tersedia.");
+   el("bar").style.width=Math.max(5,job.progress||0)+"%";
+   if(job.status==="done"){el("bar").style.width="100%";el("status").textContent="Selesai! Video siap diunduh.";el("download").href=job.output;el("download").style.display="block";break;}
+   if(job.status==="error")throw Error(job.error||"Proses gagal.");
+   el("status").textContent=`Sedang memproses video · ${job.progress||0}%`;
+  }
+ }catch(e){el("status").textContent="Gagal: "+e.message;el("bar").style.width="0%";}
+ finally{el("run").disabled=false;}
+});
+</script>
+</body></html>
