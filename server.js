@@ -11,7 +11,16 @@ const DIR = __dirname;
 const UPLOAD = path.join(DIR, "uploads");
 const OUTPUT = path.join(DIR, "outputs");
 [UPLOAD, OUTPUT].forEach(d => fs.mkdirSync(d, { recursive: true }));
+const PHOTO_UPLOAD = path.join(DIR, "photo-uploads");
+const PHOTO_OUTPUT = path.join(DIR, "photo-outputs");
 
+[PHOTO_UPLOAD, PHOTO_OUTPUT].forEach(d =>
+  fs.mkdirSync(d, { recursive: true })
+);
+
+app.use("/photo-outputs", express.static(PHOTO_OUTPUT, {
+  maxAge: "1h"
+}));
 app.disable("x-powered-by");
 app.use(express.static(path.join(DIR, "public")));
 app.use("/outputs", express.static(OUTPUT, { maxAge: "1h" }));
